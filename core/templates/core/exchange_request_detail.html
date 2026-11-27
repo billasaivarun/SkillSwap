@@ -1,0 +1,127 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Exchange Request - SkillSwap{% endblock %}
+
+{% block content %}
+<div style="max-width: 700px; margin: 0 auto; padding: 40px 20px;">
+  <!-- Header -->
+  <div style="text-align: center; margin-bottom: 40px;">
+    <div style="width: 80px; height: 80px; background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px;">
+      <svg width="40" height="40" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+        <line x1="16" y1="2" x2="16" y2="6"></line>
+        <line x1="8" y1="2" x2="8" y2="6"></line>
+        <line x1="3" y1="10" x2="21" y2="10"></line>
+      </svg>
+    </div>
+    <h1 style="color: white; font-size: 32px; margin: 0 0 10px 0;">Skill Exchange Request</h1>
+    <p style="color: #9ca3af; font-size: 16px; margin: 0;">
+      {% if exchange_request.status == 'pending' %}
+        Review and respond to this exchange request
+      {% elif exchange_request.status == 'accepted' %}
+        This request has been accepted
+      {% else %}
+        This request has been declined
+      {% endif %}
+    </p>
+  </div>
+
+  <!-- Request Card -->
+  <div style="background: #2d3748; border-radius: 16px; padding: 40px; margin-bottom: 24px;">
+    <!-- Status Badge -->
+    <div style="text-align: center; margin-bottom: 30px;">
+      {% if exchange_request.status == 'pending' %}
+        <span style="background: #f59e0b; color: white; padding: 8px 20px; border-radius: 20px; font-size: 14px; font-weight: 600; display: inline-block;">⏳ Pending Response</span>
+      {% elif exchange_request.status == 'accepted' %}
+        <span style="background: #10b981; color: white; padding: 8px 20px; border-radius: 20px; font-size: 14px; font-weight: 600; display: inline-block;">✅ Accepted</span>
+      {% else %}
+        <span style="background: #ef4444; color: white; padding: 8px 20px; border-radius: 20px; font-size: 14px; font-weight: 600; display: inline-block;">❌ Declined</span>
+      {% endif %}
+    </div>
+
+    <!-- Requester Info -->
+    <div style="display: flex; align-items: center; gap: 20px; margin-bottom: 30px; padding: 20px; background: #374151; border-radius: 12px;">
+      <div style="width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 24px;">
+        {{ exchange_request.requester.username|slice:":1"|upper }}
+      </div>
+      <div>
+        <h3 style="color: white; font-size: 20px; margin: 0 0 5px 0;">{{ exchange_request.requester.username }}</h3>
+        <p style="color: #9ca3af; font-size: 14px; margin: 0;">Wants to exchange skills with you</p>
+      </div>
+    </div>
+
+    <!-- Message -->
+    {% if exchange_request.message %}
+    <div style="margin-bottom: 30px;">
+      <h4 style="color: #d1d5db; font-size: 16px; margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px;">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+        Message
+      </h4>
+      <p style="color: #9ca3af; font-size: 15px; line-height: 1.6; margin: 0; padding: 15px; background: #1f2937; border-radius: 8px;">{{ exchange_request.message }}</p>
+    </div>
+    {% endif %}
+
+    <!-- Schedule Details -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-bottom: 30px;">
+      <div style="text-align: center; padding: 20px; background: #1f2937; border-radius: 12px;">
+        <svg width="24" height="24" fill="none" stroke="#3b82f6" stroke-width="2" viewBox="0 0 24 24" style="margin: 0 auto 10px;">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        <p style="color: #6b7280; font-size: 12px; margin: 0 0 5px 0;">Date</p>
+        <p style="color: white; font-size: 16px; font-weight: 600; margin: 0;">{{ exchange_request.scheduled_date }}</p>
+      </div>
+      <div style="text-align: center; padding: 20px; background: #1f2937; border-radius: 12px;">
+        <svg width="24" height="24" fill="none" stroke="#8b5cf6" stroke-width="2" viewBox="0 0 24 24" style="margin: 0 auto 10px;">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+        <p style="color: #6b7280; font-size: 12px; margin: 0 0 5px 0;">Time</p>
+        <p style="color: white; font-size: 16px; font-weight: 600; margin: 0;">{{ exchange_request.scheduled_time }}</p>
+      </div>
+      <div style="text-align: center; padding: 20px; background: #1f2937; border-radius: 12px;">
+        <svg width="24" height="24" fill="none" stroke="#10b981" stroke-width="2" viewBox="0 0 24 24" style="margin: 0 auto 10px;">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+        <p style="color: #6b7280; font-size: 12px; margin: 0 0 5px 0;">Duration</p>
+        <p style="color: white; font-size: 16px; font-weight: 600; margin: 0;">{{ exchange_request.duration }} min</p>
+      </div>
+    </div>
+
+    <!-- Meeting Link (if accepted) -->
+    {% if exchange_request.status == 'accepted' and exchange_request.meeting_link %}
+    <div style="background: rgba(59, 130, 246, 0.1); border: 2px solid #3b82f6; border-radius: 12px; padding: 20px; margin-bottom: 30px;">
+      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+        <svg width="24" height="24" fill="none" stroke="#3b82f6" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M15 10l4.553-2.276A1 1 0 0 1 21 8.618v6.764a1 1 0 0 1-1.447.894L15 14M5 18h8a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2z"></path>
+        </svg>
+        <h4 style="color: #3b82f6; font-size: 16px; margin: 0; font-weight: 600;">Meeting Link</h4>
+      </div>
+      <a href="{{ exchange_request.meeting_link }}" target="_blank" style="color: #60a5fa; text-decoration: none; font-size: 14px; word-break: break-all; display: block; margin-bottom: 15px;">{{ exchange_request.meeting_link }}</a>
+      <a href="{{ exchange_request.meeting_link }}" target="_blank" style="display: inline-block; background: #3b82f6; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px;">Join Meeting</a>
+    </div>
+    {% endif %}
+
+    <!-- Action Buttons -->
+    {% if exchange_request.receiver == user and exchange_request.status == 'pending' %}
+    <div style="display: flex; gap: 15px;">
+      <a href="{% url 'exchange_request_action' exchange_request.id 'reject' %}" style="flex: 1; background: #374151; border: 1px solid #4b5563; color: white; padding: 14px; border-radius: 8px; text-align: center; text-decoration: none; font-size: 16px; font-weight: 600; transition: background 0.2s;" onmouseover="this.style.background='#4b5563'" onmouseout="this.style.background='#374151'">
+        Decline
+      </a>
+      <a href="{% url 'exchange_request_action' exchange_request.id 'accept' %}" style="flex: 1; background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); color: white; padding: 14px; border-radius: 8px; text-align: center; text-decoration: none; font-size: 16px; font-weight: 600;">
+        Accept & Generate Link
+      </a>
+    </div>
+    {% else %}
+    <a href="{% url 'conversation' exchange_request.requester.username %}" style="display: block; background: #374151; border: 1px solid #4b5563; color: white; padding: 14px; border-radius: 8px; text-align: center; text-decoration: none; font-size: 16px; font-weight: 600; transition: background 0.2s;" onmouseover="this.style.background='#4b5563'" onmouseout="this.style.background='#374151'">
+      Go to Conversation
+    </a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

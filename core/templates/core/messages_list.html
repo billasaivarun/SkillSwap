@@ -1,0 +1,77 @@
+{% extends 'core/base.html' %}
+
+{% block title %}My Exchanges - SkillSwap{% endblock %}
+
+{% block content %}
+<div style="display: flex; height: calc(100vh - 100px); max-width: 1400px; margin: 0 auto; gap: 0;">
+    
+    <!-- Sidebar - Conversations List -->
+    <div style="width: 300px; background: #1f2937; border-radius: 16px 0 0 16px; display: flex; flex-direction: column;">
+        <!-- Header -->
+        <div style="padding: 25px 20px; border-bottom: 1px solid #374151;">
+            <h2 style="color: white; font-size: 24px; margin: 0 0 15px 0;">My Exchanges</h2>
+            <div style="position: relative;">
+                <input type="text" placeholder="Search exchanges..." style="width: 100%; padding: 10px 15px 10px 40px; background: #374151; border: 1px solid #4b5563; border-radius: 8px; color: white; font-size: 14px; box-sizing: border-box;">
+                <svg style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px;" fill="none" stroke="#9ca3af" stroke-width="2" viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <path d="m21 21-4.35-4.35"></path>
+                </svg>
+            </div>
+        </div>
+
+        <!-- Conversations List -->
+        <div style="flex: 1; overflow-y: auto;">
+            {% if conversations %}
+                {% for conv in conversations %}
+                <a href="{% url 'conversation' conv.user.username %}" style="display: block; padding: 15px 20px; border-bottom: 1px solid #374151; text-decoration: none; {% if conv.unread_count > 0 %}background: #2a3544;{% endif %} transition: background 0.2s;">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <div style="position: relative;">
+                            <div style="width: 45px; height: 45px; border-radius: 50%; background: #4b5563; display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; font-size: 16px;">
+                                {{ conv.user.username|slice:":1"|upper }}
+                            </div>
+                            <div style="position: absolute; bottom: 0; right: 0; width: 12px; height: 12px; background: #10b981; border-radius: 50%; border: 2px solid #1f2937;"></div>
+                        </div>
+                        <div style="flex: 1; min-width: 0;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                                <h4 style="color: white; font-size: 15px; margin: 0; font-weight: 600;">{{ conv.user.username }}</h4>
+                                {% if conv.unread_count > 0 %}
+                                <span style="background: #ef4444; color: white; padding: 2px 6px; border-radius: 10px; font-size: 11px; font-weight: 600;">{{ conv.unread_count }}</span>
+                                {% endif %}
+                            </div>
+                            <p style="color: #3b82f6; font-size: 13px; margin: 0 0 4px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; {% if conv.unread_count > 0 %}font-weight: 600;{% endif %}">
+                                {{ conv.last_message.content|truncatewords:5 }}
+                            </p>
+                            <div style="display: flex; align-items: center; gap: 5px; color: #6b7280; font-size: 12px;">
+                                <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <polyline points="12 6 12 12 16 14"></polyline>
+                                </svg>
+                                {{ conv.last_message.created_at|date:"M d, g:i A" }}
+                            </div>
+                        </div>
+                    </div>
+                </a>
+                {% endfor %}
+            {% else %}
+                <div style="padding: 40px 20px; text-align: center;">
+                    <p style="color: #9ca3af; margin-bottom: 15px;">No messages yet.</p>
+                    <a href="{% url 'network' %}" style="color: #3b82f6; text-decoration: none; font-size: 14px;">Start connecting →</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Main Chat Area -->
+    <div style="flex: 1; background: #2a3544; border-radius: 0 16px 16px 0; display: flex; flex-direction: column;">
+        <div style="display: flex; align-items: center; justify-content: center; height: 100%;">
+            <div style="text-align: center;">
+                <svg width="80" height="80" fill="none" stroke="#4b5563" stroke-width="2" viewBox="0 0 24 24" style="margin: 0 auto 20px;">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <h3 style="color: #9ca3af; font-size: 20px; margin: 0 0 10px 0;">Select a conversation</h3>
+                <p style="color: #6b7280; font-size: 14px; margin: 0;">Choose from your existing exchanges or start a new one</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

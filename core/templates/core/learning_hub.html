@@ -1,0 +1,125 @@
+{% extends 'core/base.html' %}
+
+{% block title %}My Exchanges - SkillSwap{% endblock %}
+
+{% block content %}
+<style>
+  body {
+    overflow: hidden;
+  }
+</style>
+<div style="position: fixed; top: 70px; left: 0; right: 0; bottom: 0; display: flex; gap: 0; background: #0f1621;">
+  <!-- Left Sidebar - Exchanges List -->
+  <div style="width: 320px; background: #1a2332; border-right: 1px solid #2d3748; display: flex; flex-direction: column;">
+    <!-- Header -->
+    <div style="padding: 20px; border-bottom: 1px solid #2d3748;">
+      <h2 style="color: white; font-size: 22px; margin: 0 0 16px 0; font-weight: 600;">My Exchanges</h2>
+      <div style="position: relative;">
+        <input type="text" placeholder="Search exchanges..." style="width: 100%; padding: 10px 12px 10px 36px; background: #0f1621; border: 1px solid #2d3748; border-radius: 8px; color: #d1d5db; font-size: 14px;">
+        <svg style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #6b7280;" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.35-4.35"></path>
+        </svg>
+      </div>
+    </div>
+    
+    <!-- Conversations List -->
+    <div style="flex: 1; overflow-y: auto;">
+      {% if conversations %}
+        {% for conv in conversations %}
+        <a href="{% url 'conversation' conv.user.username %}" style="display: block; padding: 16px 20px; border-bottom: 1px solid #2d3748; text-decoration: none; transition: background 0.2s; {% if conv.unread_count > 0 %}background: #1f2937;{% endif %}" onmouseover="this.style.background='#1f2937'" onmouseout="this.style.background='{% if conv.unread_count > 0 %}#1f2937{% else %}transparent{% endif %}'">
+          <div style="display: flex; gap: 12px; align-items: start;">
+            <!-- Avatar with Badge -->
+            <div style="position: relative; flex-shrink: 0;">
+              <div style="width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 18px;">
+                {{ conv.user.username|slice:":1"|upper }}
+              </div>
+              {% if conv.unread_count > 0 %}
+              <span style="position: absolute; top: -4px; right: -4px; background: #ef4444; color: white; border-radius: 50%; min-width: 20px; height: 20px; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 0 5px; border: 2px solid #1a2332;">{{ conv.unread_count }}</span>
+              {% endif %}
+            </div>
+            
+            <!-- Content -->
+            <div style="flex: 1; min-width: 0;">
+              <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 4px;">
+                <h3 style="color: white; font-size: 15px; font-weight: 600; margin: 0;">{{ conv.user.username|upper }}</h3>
+                {% if conv.last_message %}
+                <span style="color: #6b7280; font-size: 11px;">{{ conv.last_message.created_at|date:"M d, g:i A" }}</span>
+                {% endif %}
+              </div>
+              
+              <!-- Skills -->
+              <div style="margin-bottom: 6px;">
+                {% if conv.teach_skills %}
+                  <span style="color: #3b82f6; font-size: 13px;">{{ conv.teach_skills.0 }}</span>
+                  <span style="color: #6b7280; font-size: 13px;"> for </span>
+                {% endif %}
+                {% if conv.learn_skills %}
+                  <span style="color: #8b5cf6; font-size: 13px;">{{ conv.learn_skills.0 }}</span>
+                {% else %}
+                  <span style="color: #6b7280; font-size: 13px;">No skill</span>
+                {% endif %}
+              </div>
+              
+              <!-- Last Message Preview -->
+              {% if conv.last_message %}
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <svg width="14" height="14" fill="none" stroke="#6b7280" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <span style="color: #6b7280; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                  {{ conv.last_message.content|truncatewords:5 }}
+                </span>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+        </a>
+        {% endfor %}
+      {% else %}
+        <div style="padding: 40px 20px; text-align: center;">
+          <svg width="48" height="48" fill="none" stroke="#6b7280" stroke-width="2" viewBox="0 0 24 24" style="margin: 0 auto 16px;">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <p style="color: #9ca3af; margin: 0; font-size: 14px;">No exchanges yet</p>
+          <p style="color: #6b7280; margin: 8px 0 0 0; font-size: 13px;">Start connecting with others!</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+  
+  <!-- Right Content Area -->
+  <div style="flex: 1; background: #0f1621; display: flex; align-items: center; justify-content: center;">
+    {% if conversations %}
+      <div style="text-align: center; max-width: 400px; padding: 40px;">
+        <div style="width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); display: flex; align-items: center; justify-content: center; margin: 0 auto 24px;">
+          <svg width="40" height="40" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+        </div>
+        <h2 style="color: white; font-size: 24px; margin: 0 0 12px 0;">{{ conversations.0.user.username|upper }}</h2>
+        <p style="color: #9ca3af; margin: 0 0 24px 0; font-size: 15px;">for</p>
+        <p style="color: #6b7280; font-size: 14px; line-height: 1.6;">No messages yet. Start the conversation!</p>
+        <div style="margin-top: 24px;">
+          <button onclick="window.location.href='{% url 'conversation' conversations.0.user.username %}'" style="background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); color: white; border: none; padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;">
+            Start Conversation
+          </button>
+        </div>
+      </div>
+    {% else %}
+      <div style="text-align: center; max-width: 400px; padding: 40px;">
+        <div style="width: 80px; height: 80px; border-radius: 50%; background: #1a2332; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px;">
+          <svg width="40" height="40" fill="none" stroke="#6b7280" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+        </div>
+        <h2 style="color: white; font-size: 24px; margin: 0 0 12px 0;">No Exchanges Yet</h2>
+        <p style="color: #6b7280; font-size: 14px; line-height: 1.6; margin: 0 0 24px 0;">Connect with other users to start exchanging skills and knowledge.</p>
+        <a href="{% url 'network' %}" style="background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); color: white; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: 600; display: inline-block;">
+          Browse Network
+        </a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,203 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Chat with {{ other_user.username }} - SkillSwap{% endblock %}
+
+{% block content %}
+<style>
+  body {
+    overflow: hidden;
+  }
+</style>
+<div style="position: fixed; top: 70px; left: 0; right: 0; bottom: 0; display: flex; gap: 0; background: #0f1621;">
+  <!-- Left Sidebar - Exchanges List -->
+  <div style="width: 320px; background: #1a2332; border-right: 1px solid #2d3748; display: flex; flex-direction: column;">
+    <!-- Header -->
+    <div style="padding: 20px; border-bottom: 1px solid #2d3748;">
+      <h2 style="color: white; font-size: 22px; margin: 0 0 16px 0; font-weight: 600;">My Exchanges</h2>
+      <div style="position: relative;">
+        <input type="text" placeholder="Search exchanges..." style="width: 100%; padding: 10px 12px 10px 36px; background: #0f1621; border: 1px solid #2d3748; border-radius: 8px; color: #d1d5db; font-size: 14px;">
+        <svg style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #6b7280;" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.35-4.35"></path>
+        </svg>
+      </div>
+    </div>
+    
+    <!-- Conversations List -->
+    <div style="flex: 1; overflow-y: auto;">
+      {% if conversations %}
+        {% for conv in conversations %}
+        <a href="{% url 'conversation' conv.user.username %}" style="display: block; padding: 16px 20px; border-bottom: 1px solid #2d3748; text-decoration: none; transition: background 0.2s; {% if conv.user.username == other_user.username %}background: #1f2937;{% endif %}" onmouseover="this.style.background='#1f2937'" onmouseout="this.style.background='{% if conv.user.username == other_user.username %}#1f2937{% else %}transparent{% endif %}'">
+          <div style="display: flex; gap: 12px; align-items: start;">
+            <!-- Avatar -->
+            <div style="width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 18px; flex-shrink: 0;">
+              {{ conv.user.username|slice:":1"|upper }}
+            </div>
+            
+            <!-- Content -->
+            <div style="flex: 1; min-width: 0;">
+              <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 4px;">
+                <h3 style="color: white; font-size: 15px; font-weight: 600; margin: 0;">{{ conv.user.username }}</h3>
+                {% if conv.last_message %}
+                <span style="color: #6b7280; font-size: 11px;">{{ conv.last_message.created_at|date:"g:i A" }}</span>
+                {% endif %}
+              </div>
+              
+              <!-- Skills -->
+              <div style="margin-bottom: 6px;">
+                {% if conv.teach_skills %}
+                  <span style="color: #3b82f6; font-size: 13px;">{{ conv.teach_skills.0 }}</span>
+                  <span style="color: #6b7280; font-size: 13px;"> for </span>
+                {% endif %}
+                {% if conv.learn_skills %}
+                  <span style="color: #8b5cf6; font-size: 13px;">{{ conv.learn_skills.0 }}</span>
+                {% else %}
+                  <span style="color: #6b7280; font-size: 13px;">No skill</span>
+                {% endif %}
+              </div>
+              
+              <!-- Last Message Preview -->
+              {% if conv.last_message %}
+              <div style="color: #9ca3af; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                {{ conv.last_message.content|truncatewords:5 }}
+              </div>
+              {% endif %}
+            </div>
+          </div>
+        </a>
+        {% endfor %}
+      {% endif %}
+    </div>
+  </div>
+  
+  <!-- Right Content Area - Chat -->
+  <div style="flex: 1; background: #0f1621; display: flex; flex-direction: column;">
+    <!-- Chat Header -->
+    <div style="padding: 20px 24px; border-bottom: 1px solid #2d3748; background: #1a2332;">
+      <div style="display: flex; align-items: center; gap: 16px;">
+        <a href="{% url 'learning_hub' %}" style="color: #3b82f6; text-decoration: none; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+          Back
+        </a>
+        <h2 style="color: white; font-size: 20px; margin: 0; font-weight: 600;">Chat with {{ other_user.username }}</h2>
+      </div>
+    </div>
+    
+    <!-- Messages Area -->
+    <div id="messagesContainer" style="flex: 1; overflow-y: auto; padding: 24px;">
+      {% for msg in messages %}
+        {% if msg.sender == user %}
+        <!-- Sent Message -->
+        <div style="margin-bottom: 16px; display: flex; justify-content: flex-end;">
+          <div class="message-content sent-message" style="max-width: 60%; padding: 14px 18px; border-radius: 18px 18px 4px 18px; background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); color: white;" data-content="{{ msg.content }}">
+            <p style="margin: 0; word-wrap: break-word; white-space: pre-wrap; line-height: 1.5;">{{ msg.content }}</p>
+            <p style="margin: 6px 0 0 0; font-size: 11px; color: rgba(255,255,255,0.7); text-align: right;">
+              {{ msg.created_at|date:"M d, g:i A" }}
+            </p>
+          </div>
+        </div>
+        {% else %}
+        <!-- Received Message -->
+        <div style="margin-bottom: 16px; display: flex; justify-content: flex-start;">
+          <div class="message-content" style="max-width: 60%; padding: 14px 18px; border-radius: 18px 18px 18px 4px; background: #2d3748; color: white;" data-content="{{ msg.content }}">
+            <p style="margin: 0; word-wrap: break-word; white-space: pre-wrap; line-height: 1.5;">{{ msg.content }}</p>
+            <p style="margin: 6px 0 0 0; font-size: 11px; color: #9ca3af;">
+              {{ msg.created_at|date:"M d, g:i A" }}
+            </p>
+          </div>
+        </div>
+        {% endif %}
+      {% empty %}
+      <div style="text-align: center; padding: 60px 20px;">
+        <div style="width: 80px; height: 80px; border-radius: 50%; background: #1a2332; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px;">
+          <svg width="40" height="40" fill="none" stroke="#6b7280" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+        </div>
+        <p style="color: #9ca3af; margin: 0; font-size: 16px;">No messages yet</p>
+        <p style="color: #6b7280; margin: 8px 0 0 0; font-size: 14px;">Start the conversation!</p>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Message Input -->
+    <div style="padding: 20px 24px; border-top: 1px solid #2d3748; background: #1a2332;">
+      <form method="post" style="display: flex; gap: 12px; align-items: end;">
+        {% csrf_token %}
+        <textarea name="content" placeholder="Type your message..." required style="flex: 1; padding: 14px 16px; background: #2d3748; border: 1px solid #374151; border-radius: 12px; color: white; resize: none; min-height: 56px; max-height: 120px; font-family: inherit; font-size: 14px;" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();this.form.submit();}"></textarea>
+        <button type="submit" style="padding: 14px 28px; background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); color: white; border: none; border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 15px; height: 56px;">Send</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+// Auto-scroll to bottom of messages
+window.onload = function() {
+    const messagesDiv = document.getElementById('messagesContainer');
+    if (messagesDiv) {
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+    
+    // Process messages to detect meeting links
+    processMessages();
+};
+
+// Auto-resize textarea
+document.querySelector('textarea[name="content"]').addEventListener('input', function() {
+    this.style.height = 'auto';
+    this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+});
+
+function processMessages() {
+    const messageElements = document.querySelectorAll('.message-content');
+    
+    messageElements.forEach(function(element) {
+        const content = element.getAttribute('data-content');
+        const isSentMessage = element.classList.contains('sent-message');
+        
+        if (content && content.includes('https://meet.jit.si/')) {
+            // Extract meeting link
+            const meetingLinkMatch = content.match(/https:\/\/meet\.jit\.si\/[^\s]+/);
+            if (meetingLinkMatch) {
+                const meetingLink = meetingLinkMatch[0];
+                const timestamp = element.querySelector('p:last-child').textContent;
+                
+                // Create special styling for exchange accepted message
+                const bgGradient = isSentMessage ? 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)' : '#2d3748';
+                const textAlign = isSentMessage ? 'text-align: right;' : '';
+                
+                element.innerHTML = `
+                    <div style="background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.3); border-radius: 12px; padding: 16px; margin-bottom: 12px;">
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                            <svg width="20" height="20" fill="none" stroke="#22c55e" stroke-width="2" viewBox="0 0 24 24">
+                                <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <span style="color: #22c55e; font-weight: 600; font-size: 16px;">Exchange Request Accepted!</span>
+                        </div>
+                        
+                        <div style="color: white; margin-bottom: 16px; line-height: 1.5;">
+                            ${content.replace(/🎥 Join Meeting: https:\/\/meet\.jit\.si\/[^\s]+/, '').trim()}
+                        </div>
+                        
+                        <div style="margin: 12px 0;">
+                            <a href="${meetingLink}" target="_blank" style="display: inline-flex; align-items: center; gap: 10px; background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); color: white; padding: 12px 20px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px;">
+                                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                </svg>
+                                Join Meeting
+                            </a>
+                        </div>
+                    </div>
+                    <p style="margin: 6px 0 0 0; font-size: 11px; color: ${isSentMessage ? 'rgba(255,255,255,0.7)' : '#9ca3af'}; ${textAlign}">
+                        ${timestamp}
+                    </p>
+                `;
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

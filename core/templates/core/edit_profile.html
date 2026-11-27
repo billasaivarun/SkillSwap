@@ -1,0 +1,206 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Edit Profile - SkillSwap{% endblock %}
+
+{% block content %}
+<div style="max-width: 1200px; margin: 0 auto; padding: 20px;">
+    
+    <!-- Profile Header Card -->
+    <div style="background: #2a3544; border-radius: 16px; padding: 40px; margin-bottom: 30px; position: relative;">
+        <div style="display: flex; align-items: center; gap: 30px;">
+            <div style="position: relative;">
+                <div style="width: 120px; height: 120px; border-radius: 50%; background: #e5e7eb; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+                    <svg width="60" height="60" fill="#9ca3af" viewBox="0 0 24 24">
+                        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                    </svg>
+                </div>
+            </div>
+            <div style="flex: 1;">
+                <h2 style="color: white; font-size: 32px; margin: 0 0 10px 0;">{{ user.username }}</h2>
+                <p style="color: #3b82f6; font-size: 16px; margin: 0;">{{ user.email }}</p>
+            </div>
+            <a href="{% url 'my_profile' %}" style="background: transparent; border: 2px solid #6b7280; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-size: 14px; display: flex; align-items: center; gap: 8px;">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M15 19l-7-7 7-7"/>
+                </svg>
+                View Profile
+            </a>
+        </div>
+    </div>
+
+    <form method="post" id="profileForm">
+        {% csrf_token %}
+        
+        <!-- About Me and My Skills Section -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 30px;">
+            
+            <!-- About Me -->
+            <div style="background: #2a3544; border-radius: 16px; padding: 30px;">
+                <h3 style="color: white; font-size: 24px; margin: 0 0 20px 0; display: flex; align-items: center; gap: 10px;">
+                    <span style="width: 8px; height: 8px; background: #3b82f6; border-radius: 50%; display: inline-block;"></span>
+                    About Me
+                </h3>
+                <textarea 
+                    name="bio" 
+                    placeholder="Tell others about yourself..."
+                    style="width: 100%; min-height: 150px; padding: 15px; background: #374151; border: 1px solid #4b5563; border-radius: 12px; color: white; font-size: 14px; resize: vertical; box-sizing: border-box; font-family: inherit;"
+                >{{ profile.bio }}</textarea>
+            </div>
+
+            <!-- My Skills -->
+            <div style="background: #2a3544; border-radius: 16px; padding: 30px;">
+                <h3 style="color: white; font-size: 24px; margin: 0 0 20px 0; display: flex; align-items: center; gap: 10px;">
+                    <span style="width: 8px; height: 8px; background: #8b5cf6; border-radius: 50%; display: inline-block;"></span>
+                    My Skills
+                </h3>
+                
+                <div style="margin-bottom: 25px;">
+                    <h4 style="color: white; font-size: 16px; margin: 0 0 12px 0;">I Can Teach</h4>
+                    <div style="display: flex; gap: 10px; margin-bottom: 8px;">
+                        <input 
+                            type="text" 
+                            id="teachSkillInput"
+                            placeholder="Add a skill you can teach"
+                            style="flex: 1; padding: 12px 15px; background: #374151; border: 1px solid #4b5563; border-radius: 12px; color: white; font-size: 14px;"
+                        />
+                        <button 
+                            type="button"
+                            onclick="addSkill('teach')"
+                            style="background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); color: white; padding: 12px 20px; border: none; border-radius: 12px; cursor: pointer; font-size: 18px; font-weight: bold;"
+                        >+</button>
+                    </div>
+                    <div id="teachSkillError" style="color: #f87171; font-size: 13px; margin-bottom: 8px; min-height: 18px;"></div>
+                    <div id="teachSkillsList" style="display: flex; flex-wrap: wrap; gap: 10px;">
+                        <!-- Skills will be added here dynamically -->
+                    </div>
+                    <input type="hidden" name="teach_skills" id="teachSkillsHidden" value="">
+                </div>
+
+                <div>
+                    <h4 style="color: white; font-size: 16px; margin: 0 0 12px 0;">I Want to Learn</h4>
+                    <div style="display: flex; gap: 10px; margin-bottom: 8px;">
+                        <input 
+                            type="text" 
+                            id="learnSkillInput"
+                            placeholder="Add a skill you want to learn"
+                            style="flex: 1; padding: 12px 15px; background: #374151; border: 1px solid #4b5563; border-radius: 12px; color: white; font-size: 14px;"
+                        />
+                        <button 
+                            type="button"
+                            onclick="addSkill('learn')"
+                            style="background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); color: white; padding: 12px 20px; border: none; border-radius: 12px; cursor: pointer; font-size: 18px; font-weight: bold;"
+                        >+</button>
+                    </div>
+                    <div id="learnSkillError" style="color: #f87171; font-size: 13px; margin-bottom: 8px; min-height: 18px;"></div>
+                    <div id="learnSkillsList" style="display: flex; flex-wrap: wrap; gap: 10px;">
+                        <!-- Skills will be added here dynamically -->
+                    </div>
+                    <input type="hidden" name="learn_skills" id="learnSkillsHidden" value="">
+                </div>
+            </div>
+        </div>
+
+        <!-- Save Button -->
+        <div style="text-align: right;">
+            <button 
+                type="submit"
+                style="background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); color: white; padding: 16px 40px; border: none; border-radius: 12px; cursor: pointer; font-size: 16px; font-weight: 600; display: inline-flex; align-items: center; gap: 10px;"
+            >
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                    <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                    <polyline points="7 3 7 8 15 8"></polyline>
+                </svg>
+                Save Changes
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+let teachSkills = {{ teach_skills|safe }};
+let learnSkills = {{ learn_skills|safe }};
+
+// Initialize skills display on page load
+document.addEventListener('DOMContentLoaded', function() {
+    updateSkillsList('teach');
+    updateSkillsList('learn');
+});
+
+function showError(type, msg) {
+    document.getElementById(type + 'SkillError').textContent = msg;
+}
+
+function clearError(type) {
+    document.getElementById(type + 'SkillError').textContent = '';
+}
+
+function addSkill(type) {
+    const input = document.getElementById(type + 'SkillInput');
+    const skill = input.value.trim();
+    const skills = type === 'teach' ? teachSkills : learnSkills;
+
+    // Minimum length check
+    if (skill.length < 2) {
+        showError(type, 'Skill name must be at least 2 characters.');
+        return;
+    }
+
+    // Case-insensitive duplicate check
+    if (skills.some(s => s.toLowerCase() === skill.toLowerCase())) {
+        showError(type, `"${skill}" is already in your list.`);
+        return;
+    }
+
+    clearError(type);
+    skills.push(skill);
+    updateSkillsList(type);
+    input.value = '';
+}
+
+function removeSkill(type, index) {
+    if (type === 'teach') {
+        teachSkills.splice(index, 1);
+        updateSkillsList('teach');
+    } else {
+        learnSkills.splice(index, 1);
+        updateSkillsList('learn');
+    }
+}
+
+function updateSkillsList(type) {
+    const list = document.getElementById(type + 'SkillsList');
+    const skills = type === 'teach' ? teachSkills : learnSkills;
+    const bgColor = type === 'teach' ? '#4c1d95' : '#064e3b';
+    const textColor = type === 'teach' ? '#c4b5fd' : '#6ee7b7';
+    
+    list.innerHTML = skills.map((skill, index) => `
+        <span style="background: ${bgColor}; color: ${textColor}; padding: 8px 16px; border-radius: 20px; font-size: 14px; display: flex; align-items: center; gap: 8px;">
+            ${skill}
+            <button type="button" onclick="removeSkill('${type}', ${index})" style="background: none; border: none; color: ${textColor}; cursor: pointer; font-size: 16px; padding: 0; line-height: 1;">×</button>
+        </span>
+    `).join('');
+    
+    document.getElementById(type + 'SkillsHidden').value = JSON.stringify(skills);
+}
+
+// Allow Enter key to add skills
+document.getElementById('teachSkillInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        addSkill('teach');
+    }
+});
+
+document.getElementById('learnSkillInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        addSkill('learn');
+    }
+});
+
+// Clear error on input so it doesn't linger while the user is typing a correction
+document.getElementById('teachSkillInput').addEventListener('input', function() { clearError('teach'); });
+document.getElementById('learnSkillInput').addEventListener('input', function() { clearError('learn'); });
+</script>
+{% endblock %}

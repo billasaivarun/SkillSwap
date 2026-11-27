@@ -1,0 +1,69 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div style="display: flex; justify-content: center; align-items: center; min-height: 80vh; padding: 20px;">
+  <div style="background: #2a3544; border-radius: 16px; padding: 50px 60px; max-width: 500px; width: 100%; box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+    <h2 style="color: white; text-align: center; font-size: 42px; font-weight: 700; margin-bottom: 15px;">Welcome back</h2>
+    <p style="text-align: center; color: #9ca3af; margin-bottom: 40px;">
+      Don't have an account? <a href="{% url 'signup' %}" style="color: #3b82f6; text-decoration: none; font-weight: 500;">Sign up</a>
+    </p>
+    
+    <form method="post">
+      {% csrf_token %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      
+      <div style="margin-bottom: 25px; position: relative;">
+        <input 
+          type="text" 
+          name="{{ form.username.name }}" 
+          placeholder="Username"
+          style="width: 100%; padding: 18px 50px 18px 20px; background: #1f2937; border: 1px solid #374151; border-radius: 12px; color: white; font-size: 16px; box-sizing: border-box;"
+          required
+        />
+        <svg style="position: absolute; right: 20px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px;" fill="none" stroke="#6b7280" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+      </div>
+      
+      <div style="margin-bottom: 25px; position: relative;">
+        <input 
+          type="password" 
+          name="{{ form.password.name }}" 
+          placeholder="Password"
+          style="width: 100%; padding: 18px 50px 18px 20px; background: #1f2937; border: 1px solid #374151; border-radius: 12px; color: white; font-size: 16px; box-sizing: border-box;"
+          required
+        />
+        <svg style="position: absolute; right: 20px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px;" fill="none" stroke="#6b7280" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0110 0v4"></path>
+        </svg>
+      </div>
+      
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+        <label style="display: flex; align-items: center; color: #9ca3af; cursor: pointer;">
+          <input type="checkbox" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer;">
+          <span>Remember me</span>
+        </label>
+        <a href="#" style="color: #3b82f6; text-decoration: none; font-size: 14px;">Forgot password?</a>
+      </div>
+      
+      {% if form.errors %}
+        <div style="background: #7f1d1d; border: 1px solid #991b1b; color: #fca5a5; padding: 12px; border-radius: 8px; margin-bottom: 20px; font-size: 14px;">
+          Invalid username or password. Please try again.
+        </div>
+      {% endif %}
+      
+      <button 
+        type="submit" 
+        style="width: 100%; padding: 18px; background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); color: white; border: none; border-radius: 12px; font-size: 18px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px;"
+      >
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0110 0v4"></path>
+        </svg>
+        Sign in
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

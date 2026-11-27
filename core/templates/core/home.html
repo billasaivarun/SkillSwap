@@ -1,0 +1,116 @@
+{% extends 'core/base.html' %}
+{% block content %}
+
+<!-- Hero Section -->
+<div style="background: linear-gradient(135deg, #1e3a5f 0%, #2d4a6f 100%); color: white; padding: 60px 40px; margin: 20px -20px 40px -20px; border-radius: 8px;">
+  <div style="max-width: 1200px; margin: 0 auto;">
+    <h1 style="font-size: 64px; font-weight: 700; line-height: 1.1; margin-bottom: 20px;">
+      Learn. Teach. Grow.
+    </h1>
+    <p style="font-size: 20px; color: #b8c9db; line-height: 1.6; margin-bottom: 30px;">
+      Connect with people who want to share their skills and learn from others in return. No money needed, just a willingness to exchange knowledge.
+    </p>
+    <div style="display: flex; gap: 20px; align-items: center;">
+      {% if user.is_authenticated %}
+        <a href="{% url 'network' %}" style="background: linear-gradient(135deg, #06b6d4 0%, #8b5cf6 100%); color: white; padding: 18px 50px; text-decoration: none; border-radius: 16px; font-size: 24px; font-weight: 600; border: none; display: inline-flex; align-items: center; gap: 10px;">
+          Start Swapping →
+        </a>
+      {% else %}
+        <a href="{% url 'signup' %}" style="background: linear-gradient(135deg, #4fc3f7 0%, #7b68ee 100%); color: white; padding: 16px 36px; text-decoration: none; border-radius: 8px; font-size: 16px; font-weight: 600; border: none; display: inline-block;">
+          Get Started
+        </a>
+        <a href="{% url 'login' %}" style="color: #4fc3f7; text-decoration: none; font-size: 16px; font-weight: 600;">
+          Sign In
+        </a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+<!-- How SkillSwap Works Section -->
+<div style="background: #1a2332; color: white; padding: 60px 20px; margin: 40px -20px; border-radius: 8px;">
+  <div style="max-width: 1200px; margin: 0 auto;">
+    <h2 style="text-align: center; font-size: 36px; margin-bottom: 10px;">
+      How <span style="color: #4a9eff;">SkillSwap</span> Works
+    </h2>
+    <p style="text-align: center; color: #b0b8c4; margin-bottom: 50px; font-size: 18px;">
+      A simple three-step process to start exchanging skills with like-minded people
+    </p>
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px;">
+      <!-- Step 1 -->
+      <div style="background: #2a3544; padding: 40px 30px; border-radius: 12px;">
+        <div style="width: 60px; height: 60px; background: rgba(74, 158, 255, 0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 20px;">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#4a9eff" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+        </div>
+        <h3 style="font-size: 24px; margin-bottom: 15px;">Create Your Profile</h3>
+        <p style="color: #b0b8c4; line-height: 1.6; margin-bottom: 20px;">
+          List the skills you can teach and what you want to learn. Your profile helps others find you for skill exchanges.
+        </p>
+        <a href="{% url 'signup' %}" style="color: #4a9eff; text-decoration: none; font-weight: 500;">
+          Learn more →
+        </a>
+      </div>
+      
+      <!-- Step 2 -->
+      <div style="background: #2a3544; padding: 40px 30px; border-radius: 12px;">
+        <div style="width: 60px; height: 60px; background: rgba(168, 85, 247, 0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 20px;">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.35-4.35"></path>
+          </svg>
+        </div>
+        <h3 style="font-size: 24px; margin-bottom: 15px;">Find Matches</h3>
+        <p style="color: #b0b8c4; line-height: 1.6; margin-bottom: 20px;">
+          Our algorithm connects you with people who have skills you want to learn and want to learn skills you can teach.
+        </p>
+        <a href="{% url 'signup' %}" style="color: #a855f7; text-decoration: none; font-weight: 500;">
+          Learn more →
+        </a>
+      </div>
+      
+      <!-- Step 3 -->
+      <div style="background: #2a3544; padding: 40px 30px; border-radius: 12px;">
+        <div style="width: 60px; height: 60px; background: rgba(236, 72, 153, 0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 20px;">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2">
+            <polyline points="17 1 21 5 17 9"></polyline>
+            <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+            <polyline points="7 23 3 19 7 15"></polyline>
+            <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+          </svg>
+        </div>
+        <h3 style="font-size: 24px; margin-bottom: 15px;">Exchange Skills</h3>
+        <p style="color: #b0b8c4; line-height: 1.6; margin-bottom: 20px;">
+          Schedule sessions to teach and learn. Meet virtually or in person, and track your progress over time.
+        </p>
+        <a href="{% url 'signup' %}" style="color: #ec4899; text-decoration: none; font-weight: 500;">
+          Learn more →
+        </a>
+      </div>
+    </div>
+    
+    {% if not user.is_authenticated %}
+    <div style="text-align: center; margin-top: 50px;">
+      <a href="{% url 'signup' %}" class="btn btn-primary btn-lg" style="padding: 15px 40px; font-size: 18px;">Get Started Now</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div style="background: linear-gradient(135deg, #1e3a8a 0%, #7c3aed 100%); color: white; padding: 80px 40px; margin: 40px -20px 40px -20px; text-align: center; border-radius: 8px;">
+  <h2 style="font-size: 48px; font-weight: 700; margin-bottom: 20px;">Ready to start your skill exchange journey?</h2>
+  <p style="font-size: 20px; color: #e0e7ff; margin-bottom: 40px; max-width: 800px; margin-left: auto; margin-right: auto;">
+    Join thousands of learners and teachers who are already exchanging skills and growing together.
+  </p>
+  {% if user.is_authenticated %}
+    <a href="{% url 'network' %}" style="background: white; color: #1e3a8a; padding: 16px 36px; text-decoration: none; border-radius: 8px; font-size: 18px; font-weight: 600; display: inline-block;">Browse Skills</a>
+  {% else %}
+    <div style="display: flex; gap: 20px; justify-content: center; align-items: center;">
+      <a href="{% url 'signup' %}" style="background: white; color: #1e3a8a; padding: 16px 36px; text-decoration: none; border-radius: 8px; font-size: 18px; font-weight: 600; display: inline-block;">Sign Up Free</a>
+      <a href="{% url 'login' %}" style="background: rgba(255,255,255,0.1); border: 2px solid white; color: white; padding: 16px 36px; text-decoration: none; border-radius: 8px; font-size: 18px; font-weight: 600; display: inline-block;">Login</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
