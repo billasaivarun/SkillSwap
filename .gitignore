@@ -29,3 +29,5 @@ Thumbs.db
 
 # Development utility
 reset_db.py
+# Collected static files
+staticfiles/
