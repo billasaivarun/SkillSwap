@@ -1,9 +1,10 @@
 from django.shortcuts import render, redirect, get_object_or_404
-from .models import Skill, Profile
-from .forms import SkillForm, SignUpForm
-from django.contrib.auth import login, authenticate
+from .models import Profile
+from .forms import SignUpForm
+from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.core.paginator import Paginator
 
 def home(request):
     # Always show the landing page (for both logged in and logged out users)
@@ -13,63 +14,52 @@ def home(request):
 def network(request):
     from django.contrib.auth.models import User
     from django.db.models import Q
-    
-    # Get all users except the current user and admin users
-    all_users = User.objects.exclude(id=request.user.id).exclude(is_superuser=True).exclude(is_staff=True).select_related('profile')
-    
-    # Get filter parameters
-    teach_filter = request.GET.get('teach', '').strip().lower()
-    learn_filter = request.GET.get('learn', '').strip().lower()
-    
-    # Filter to only show users who have at least one skill registered
-    users = []
-    for user in all_users:
-        if user.profile.teach_skills or user.profile.learn_skills:
-            # Apply filters if provided
-            if teach_filter or learn_filter:
-                match = True
-                
-                # If I can teach something, show users who want to learn it
-                if teach_filter:
-                    learn_skills = [skill.lower() for skill in (user.profile.learn_skills or [])]
-                    if not any(teach_filter in skill for skill in learn_skills):
-                        match = False
-                
-                # If I want to learn something, show users who can teach it
-                if learn_filter:
-                    teach_skills = [skill.lower() for skill in (user.profile.teach_skills or [])]
-                    if not any(learn_filter in skill for skill in teach_skills):
-                        match = False
-                
-                if match:
-                    users.append(user)
-            else:
-                users.append(user)
-    
+
+    teach_filter = request.GET.get('teach', '').strip()
+    learn_filter = request.GET.get('learn', '').strip()
+    search_query = request.GET.get('search', '').strip()
+
+    # Start with all users except current user and staff
+    profiles = Profile.objects.exclude(user=request.user) \
+                               .exclude(user__is_superuser=True) \
+                               .exclude(user__is_staff=True) \
+                               .select_related('user')
+
+    # Only users who have added at least one skill
+    profiles = profiles.exclude(teach_skills=[]).exclude(teach_skills=None) \
+             | profiles.exclude(learn_skills=[]).exclude(learn_skills=None)
+
+    # Full-text search across username and bio at the DB level
+    if search_query:
+        profiles = profiles.filter(
+            Q(user__username__icontains=search_query) |
+            Q(bio__icontains=search_query) |
+            Q(teach_skills__icontains=search_query) |
+            Q(learn_skills__icontains=search_query)
+        )
+
+    # Teach/learn cross-filters (what I teach, they want to learn — and vice versa)
+    if teach_filter:
+        profiles = profiles.filter(learn_skills__icontains=teach_filter)
+    if learn_filter:
+        profiles = profiles.filter(teach_skills__icontains=learn_filter)
+
+    # Deduplicate (the OR union above can produce duplicates)
+    profiles = profiles.distinct().order_by('user__username')
+
+    # Expose the user objects to the template (consistent with before)
+    users = [p.user for p in profiles]
+
+    paginator = Paginator(users, 12)
+    page_obj  = paginator.get_page(request.GET.get('page'))
+
     context = {
-        'users': users,
-        'teach_filter': request.GET.get('teach', ''),
-        'learn_filter': request.GET.get('learn', ''),
+        'page_obj':     page_obj,
+        'teach_filter': teach_filter,
+        'learn_filter': learn_filter,
+        'search_query': search_query,
     }
     return render(request, 'core/network.html', context)
-
-def skill_detail(request, pk):
-    skill = get_object_or_404(Skill, pk=pk)
-    return render(request, 'core/skill_detail.html', {'skill': skill})
-
-@login_required
-def post_skill(request):
-    if request.method == 'POST':
-        form = SkillForm(request.POST)
-        if form.is_valid():
-            s = form.save(commit=False)
-            s.owner = request.user
-            s.save()
-            messages.success(request, 'Skill posted.')
-            return redirect('dashboard')
-    else:
-        form = SkillForm()
-    return render(request, 'core/post_skill.html', {'form': form})
 
 def signup(request):
     if request.method == 'POST':
@@ -85,48 +75,17 @@ def signup(request):
 
 @login_required
 def dashboard(request):
-    user_skills = Skill.objects.filter(owner=request.user).order_by('-created_at')
-    active_count = user_skills.filter(is_active=True).count()
-    inactive_count = user_skills.filter(is_active=False).count()
-    
+    profile = request.user.profile
+    teach_skills = profile.teach_skills or []
+    learn_skills  = profile.learn_skills  or []
     context = {
-        'user_skills': user_skills,
-        'active_count': active_count,
-        'inactive_count': inactive_count,
-        'total_count': user_skills.count(),
+        'profile': profile,
+        'teach_skills': teach_skills,
+        'learn_skills': learn_skills,
+        'teach_count': len(teach_skills),
+        'learn_count': len(learn_skills),
     }
     return render(request, 'core/dashboard.html', context)
-
-@login_required
-def edit_skill(request, pk):
-    skill = get_object_or_404(Skill, pk=pk, owner=request.user)
-    if request.method == 'POST':
-        form = SkillForm(request.POST, instance=skill)
-        if form.is_valid():
-            form.save()
-            messages.success(request, 'Skill updated successfully.')
-            return redirect('dashboard')
-    else:
-        form = SkillForm(instance=skill)
-    return render(request, 'core/edit_skill.html', {'form': form, 'skill': skill})
-
-@login_required
-def delete_skill(request, pk):
-    skill = get_object_or_404(Skill, pk=pk, owner=request.user)
-    if request.method == 'POST':
-        skill.delete()
-        messages.success(request, 'Skill deleted successfully.')
-        return redirect('dashboard')
-    return render(request, 'core/delete_skill.html', {'skill': skill})
-
-@login_required
-def toggle_skill(request, pk):
-    skill = get_object_or_404(Skill, pk=pk, owner=request.user)
-    skill.is_active = not skill.is_active
-    skill.save()
-    status = 'activated' if skill.is_active else 'deactivated'
-    messages.success(request, f'Skill {status} successfully.')
-    return redirect('dashboard')
 
 @login_required
 def my_profile(request):
@@ -152,8 +111,17 @@ def edit_profile(request):
     profile = request.user.profile
     
     if request.method == 'POST':
-        bio = request.POST.get('bio', '')
-        location = request.POST.get('location', '')
+        bio      = request.POST.get('bio', '').strip()
+        location = request.POST.get('location', '').strip()
+
+        if len(location) > 100:
+            messages.error(request, 'Location must be 100 characters or fewer.')
+            context = {
+                'profile': profile,
+                'teach_skills': json.dumps(profile.teach_skills or []),
+                'learn_skills': json.dumps(profile.learn_skills or []),
+            }
+            return render(request, 'core/edit_profile.html', context)
         
         # Handle teach skills - stored as JSON array
         teach_skills_json = request.POST.get('teach_skills', '[]')
@@ -209,6 +177,11 @@ def edit_profile(request):
         profile.location = location
         profile.teach_skills = teach_skills
         profile.learn_skills = learn_skills
+
+        # Handle profile picture upload
+        if 'profile_picture' in request.FILES:
+            profile.profile_picture = request.FILES['profile_picture']
+
         profile.save()
         messages.success(request, 'Profile updated successfully.')
         return redirect('my_profile')
@@ -225,136 +198,18 @@ def edit_profile(request):
     return render(request, 'core/edit_profile.html', context)
 
 
-# Matchmaking Views
-@login_required
-def find_matches(request):
-    from django.db.models import Q
-    
-    # Get user's skills they want to learn
-    category_filter = request.GET.get('category')
-    level_filter = request.GET.get('level')
-    
-    # Find skills that match what the user wants
-    available_skills = Skill.objects.filter(is_active=True).exclude(owner=request.user)
-    
-    if category_filter:
-        available_skills = available_skills.filter(category_id=category_filter)
-    if level_filter:
-        available_skills = available_skills.filter(level=level_filter)
-    
-    # Get categories for filter
-    from .models import Category
-    categories = Category.objects.all()
-    
-    context = {
-        'skills': available_skills[:50],
-        'categories': categories,
-        'selected_category': category_filter,
-        'selected_level': level_filter,
-    }
-    return render(request, 'core/find_matches.html', context)
-
-@login_required
-def user_profile(request, username):
-    from django.contrib.auth.models import User
-    from .models import Review
-    
-    user = get_object_or_404(User, username=username)
-    skills_offered = Skill.objects.filter(owner=user, is_active=True)
-    reviews = Review.objects.filter(reviewed=user)[:10]
-    
-    context = {
-        'profile_user': user,
-        'skills_offered': skills_offered,
-        'reviews': reviews,
-    }
-    return render(request, 'core/user_profile.html', context)
-
-@login_required
-def request_match(request, skill_id):
-    from .models import Match
-    
-    skill = get_object_or_404(Skill, pk=skill_id)
-    
-    if skill.owner == request.user:
-        messages.error(request, "You can't match with your own skill.")
-        return redirect('find_matches')
-    
-    # Check if match already exists
-    existing = Match.objects.filter(
-        Q(user1=request.user, user2=skill.owner) | 
-        Q(user1=skill.owner, user2=request.user)
-    ).first()
-    
-    if existing:
-        messages.info(request, 'You already have a match request with this user.')
-        return redirect('matches')
-    
-    if request.method == 'POST':
-        skill_wanted = request.POST.get('skill_wanted', skill.title)
-        Match.objects.create(
-            user1=request.user,
-            user2=skill.owner,
-            skill_offered_by_user1=skill,
-            skill_wanted_by_user1=skill_wanted,
-            status='pending'
-        )
-        messages.success(request, 'Match request sent!')
-        return redirect('matches')
-    
-    return render(request, 'core/request_match.html', {'skill': skill})
-
-@login_required
-def matches(request):
-    from .models import Match
-    
-    sent_matches = Match.objects.filter(user1=request.user)
-    received_matches = Match.objects.filter(user2=request.user)
-    
-    context = {
-        'sent_matches': sent_matches,
-        'received_matches': received_matches,
-    }
-    return render(request, 'core/matches.html', context)
-
-@login_required
-def match_action(request, match_id, action):
-    from .models import Match
-    
-    match = get_object_or_404(Match, pk=match_id)
-    
-    if match.user2 != request.user:
-        messages.error(request, 'Unauthorized action.')
-        return redirect('matches')
-    
-    if action == 'accept':
-        match.status = 'accepted'
-        match.save()
-        messages.success(request, 'Match accepted! You can now message each other.')
-    elif action == 'reject':
-        match.status = 'rejected'
-        match.save()
-        messages.info(request, 'Match rejected.')
-    
-    return redirect('matches')
 
 # Messaging Views
 @login_required
 def messages_list(request):
-    from .models import Message, Match
-    from django.db.models import Q, Max
-    
-    # Get all users the current user has conversations with
-    sent = Message.objects.filter(sender=request.user).values('receiver').distinct()
-    received = Message.objects.filter(receiver=request.user).values('sender').distinct()
-    
-    user_ids = set()
-    for m in sent:
-        user_ids.add(m['receiver'])
-    for m in received:
-        user_ids.add(m['sender'])
-    
+    from .models import Message
+    from django.db.models import Q
     from django.contrib.auth.models import User
+
+    sent_ids    = Message.objects.filter(sender=request.user).values_list('receiver', flat=True)
+    received_ids = Message.objects.filter(receiver=request.user).values_list('sender', flat=True)
+    user_ids = set(sent_ids) | set(received_ids)
+
     conversations = []
     for user_id in user_ids:
         other_user = User.objects.get(id=user_id)
@@ -362,21 +217,18 @@ def messages_list(request):
             Q(sender=request.user, receiver=other_user) |
             Q(sender=other_user, receiver=request.user)
         ).order_by('-created_at').first()
-        
+
         unread_count = Message.objects.filter(
-            sender=other_user, 
-            receiver=request.user, 
-            is_read=False
+            sender=other_user, receiver=request.user, is_read=False
         ).count()
-        
+
         conversations.append({
             'user': other_user,
             'last_message': last_msg,
             'unread_count': unread_count,
         })
-    
+
     conversations.sort(key=lambda x: x['last_message'].created_at, reverse=True)
-    
     return render(request, 'core/messages_list.html', {'conversations': conversations})
 
 @login_required
@@ -562,17 +414,11 @@ def learning_hub(request):
     from django.contrib.auth.models import User
     from django.db.models import Q
     from .models import Message
-    
-    # Get all users the current user has conversations with
-    sent = Message.objects.filter(sender=request.user).values('receiver').distinct()
-    received = Message.objects.filter(receiver=request.user).values('sender').distinct()
-    
-    user_ids = set()
-    for m in sent:
-        user_ids.add(m['receiver'])
-    for m in received:
-        user_ids.add(m['sender'])
-    
+
+    sent_ids     = Message.objects.filter(sender=request.user).values_list('receiver', flat=True)
+    received_ids = Message.objects.filter(receiver=request.user).values_list('sender', flat=True)
+    user_ids = set(sent_ids) | set(received_ids)
+
     conversations = []
     for user_id in user_ids:
         other_user = User.objects.get(id=user_id)
@@ -580,17 +426,14 @@ def learning_hub(request):
             Q(sender=request.user, receiver=other_user) |
             Q(sender=other_user, receiver=request.user)
         ).order_by('-created_at').first()
-        
+
         unread_count = Message.objects.filter(
-            sender=other_user, 
-            receiver=request.user, 
-            is_read=False
+            sender=other_user, receiver=request.user, is_read=False
         ).count()
-        
-        # Get skills from profile
-        teach_skills = other_user.profile.teach_skills if other_user.profile.teach_skills else []
-        learn_skills = other_user.profile.learn_skills if other_user.profile.learn_skills else []
-        
+
+        teach_skills = other_user.profile.teach_skills or []
+        learn_skills  = other_user.profile.learn_skills  or []
+
         conversations.append({
             'user': other_user,
             'last_message': last_msg,
@@ -598,13 +441,16 @@ def learning_hub(request):
             'teach_skills': teach_skills,
             'learn_skills': learn_skills,
         })
-    
-    conversations.sort(key=lambda x: x['last_message'].created_at if x['last_message'] else x['user'].date_joined, reverse=True)
-    
-    context = {
-        'conversations': conversations,
-    }
-    return render(request, 'core/learning_hub.html', context)
+
+    conversations.sort(
+        key=lambda x: x['last_message'].created_at if x['last_message'] else x['user'].date_joined,
+        reverse=True
+    )
+
+    paginator = Paginator(conversations, 15)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
+    return render(request, 'core/learning_hub.html', {'page_obj': page_obj})
 
 @login_required
 def conversation(request, username):
